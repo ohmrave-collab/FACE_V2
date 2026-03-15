@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบบันทึกเวลาทำงาน</title>
+  <!-- Google Fonts: Kanit -->
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Google Material Symbols (Rounded) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <script src="js/api-config.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Kanit', sans-serif;
+      min-height: 100vh;
+      background-color: #f8fafc;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    /* Header Section */
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .header .material-symbols-rounded {
+      font-size: 56px;
+      color: #64748b;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 5px;
+    }
+    .subtitle {
+      font-size: 0.95rem;
+      color: #64748b;
+    }
+
+    /* API Warning */
+    .api-warning {
+      display: none;
+      background-color: #fffbeb;
+      border: 1px solid #fef3c7;
+      color: #b45309;
+      padding: 14px 20px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      font-size: 0.85rem;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+    .api-warning a { color: #d97706; font-weight: 600; text-decoration: none; }
+
+    /* Menu Container */
+    .menu-container {
+      width: 100%;
+      max-width: 420px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .btn-menu {
+      display: flex;
+      align-items: center;
+      padding: 22px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      text-decoration: none;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+    }
+
+    .btn-menu:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 20px -5px rgba(0,0,0,0.08);
+      border-color: #cbd5e1;
+    }
+
+    .icon-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 18px;
+    }
+
+    .icon-box .material-symbols-rounded {
+      font-size: 28px;
+    }
+
+    /* Green Theme - Clock In (Colored Background) */
+    .btn-in { 
+      background-color: #10b981; 
+      border-color: #059669; 
+    }
+    .btn-in .icon-box { background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+    .btn-in .menu-text h3, .btn-in .menu-text p, .btn-in .arrow { color: #ffffff; }
+    .btn-in:hover { background-color: #059669; }
+
+    /* Red Theme - Clock Out (Colored Background) */
+    .btn-out { 
+      background-color: #ef4444; 
+      border-color: #dc2626; 
+    }
+    .btn-out .icon-box { background-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+    .btn-out .menu-text h3, .btn-out .menu-text p, .btn-out .arrow { color: #ffffff; }
+    .btn-out:hover { background-color: #dc2626; }
+
+    /* Grey Theme - Others */
+    .btn-other .icon-box { background-color: #f1f5f9; color: #64748b; }
+    .btn-other { border-left: 6px solid #64748b; }
+
+    .menu-text h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 2px;
+    }
+    .menu-text p {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    .arrow {
+      margin-left: auto;
+      color: #e2e8f0;
+      font-size: 24px;
+      font-weight: 300;
+    }
+    
+    .btn-other:hover .arrow { color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <span class="material-symbols-rounded">schedule</span>
+    <h1>ระบบบันทึกเวลาทำงาน</h1>
+    <p class="subtitle">เช็คอินด้วยใบหน้าและพิกัด GPS</p>
+  </div>
+
+  <div id="apiWarning" class="api-warning">
+    ⚠️ ระบบยังไม่ถูกเชื่อมต่อ — <a href="config.html">ตั้งค่า API</a>
+  </div>
+
+  <div class="menu-container">
+    <!-- ลงเวลาเข้างาน (พื้นหลังเขียว) -->
+    <a href="scan.html?mode=in" class="btn-menu btn-in">
+      <div class="icon-box">
+        <span class="material-symbols-rounded">login</span>
+      </div>
+      <div class="menu-text">
+        <h3>ลงเวลาเข้างาน</h3>
+        <p>เริ่มต้นวันทำงานของคุณ</p>
+      </div>
+      <span class="arrow">›</span>
+    </a>
+
+    <!-- ลงเวลาออกงาน (พื้นหลังแดง) -->
+    <a href="scan.html?mode=out" class="btn-menu btn-out">
+      <div class="icon-box">
+        <span class="material-symbols-rounded">logout</span>
+      </div>
+      <div class="menu-text">
+        <h3>ลงเวลาออกจากงาน</h3>
+        <p>บันทึกเวลาเลิกงาน</p>
+      </div>
+      <span class="arrow">›</span>
+    </a>
+
+    <!-- ลงทะเบียนพนักงาน -->
+    <a href="register.html" class="btn-menu btn-other">
+      <div class="icon-box">
+        <span class="material-symbols-rounded">person_add</span>
+      </div>
+      <div class="menu-text">
+        <h3>ลงทะเบียนพนักงาน</h3>
+        <p>เพิ่มข้อมูลใบหน้าใหม่</p>
+      </div>
+      <span class="arrow">›</span>
+    </a>
+
+    <!-- ตั้งค่าระบบ -->
+    <a href="config.html" class="btn-menu btn-other">
+      <div class="icon-box">
+        <span class="material-symbols-rounded">settings</span>
+      </div>
+      <div class="menu-text">
+        <h3>ตั้งค่าระบบ</h3>
+        <p>พิกัด GPS และ API</p>
+      </div>
+      <span class="arrow">›</span>
+    </a>
+  </div>
+
+  <script>
+    // ตรวจสอบการเชื่อมต่อ API
+    if (!localStorage.getItem('gasApiUrl') && (!window.GAS_API_URL || GAS_API_URL === '')) {
+      document.getElementById('apiWarning').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

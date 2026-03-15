@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>สแกนใบหน้า</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="js/api-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Kanit', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(160deg, #0f0f23 0%, #0d1b2a 60%, #0a0f1e 100%);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 50px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .page-wrap {
+      width: 100%; max-width: 560px;
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; margin-bottom: 16px;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: #64748b; text-decoration: none; font-size: 0.85em;
+      padding: 6px 12px; border-radius: 20px;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      font-family: 'Kanit', sans-serif;
+    }
+
+    h2 { font-size: 1.1em; font-weight: 600; color: #c7d2fe; }
+
+    .status-area { width: 100%; text-align: center; margin-bottom: 14px; }
+    #main-status { font-size: 0.9em; color: #94a3b8; min-height: 22px; }
+    #gps-status { font-size: 0.8em; color: #475569; margin-top: 6px; }
+
+    .video-container {
+      position: relative; width: 100%; border-radius: 20px;
+      overflow: hidden; background: #060612; min-height: 280px;
+    }
+
+    video {
+      width: 100%; height: auto; display: block;
+      transform: scaleX(-1); opacity: 0;
+      transition: opacity 0.5s ease; border-radius: 20px;
+    }
+    video.active { opacity: 1; }
+
+    .scan-line {
+      display: none; position: absolute; left: 8%; right: 8%;
+      height: 2px; background: linear-gradient(90deg, transparent, #10b981, transparent);
+      z-index: 6; animation: scanMove 2s ease-in-out infinite;
+    }
+    .scan-line.active { display: block; }
+
+    #overlay-status {
+      position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.65); color: #e2e8f0; padding: 6px 18px;
+      border-radius: 30px; z-index: 10; font-size: 0.84em;
+    }
+
+    #btnStart {
+      display: none; background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: white; border: none; border-radius: 50px;
+      padding: 16px 44px; font-size: 18px; font-weight: 600;
+      margin: 20px auto 0; cursor: pointer; font-family: 'Kanit', sans-serif;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
+      z-index: 100; align-items: center; justify-content: center;
+    }
+    .modal-content {
+      background: linear-gradient(160deg, #1e1e3f 0%, #16213e 100%);
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 30px; border-radius: 24px;
+      width: 90%; max-width: 380px; text-align: center;
+      animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .user-name { font-size: 24px; color: #a5b4fc; font-weight: 700; margin-bottom: 10px; }
+    .mode-badge {
+      display: inline-block; padding: 6px 16px; border-radius: 20px;
+      font-size: 14px; font-weight: 600; margin-bottom: 20px;
+    }
+    .badge-in { background: rgba(16,185,129,0.2); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+    .badge-out { background: rgba(245,158,11,0.2); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+
+    .btn { border: none; border-radius: 14px; cursor: pointer; width: 100%; padding: 16px; font-size: 18px; font-weight: 700; font-family: 'Kanit', sans-serif; }
+    .btn-confirm { background: #10b981; color: white; margin-bottom: 10px; }
+    .btn-cancel { background: rgba(255,255,255,0.05); color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); }
+
+    /* Success Result UI */
+    .success-icon { font-size: 60px; color: #10b981; margin-bottom: 15px; }
+    .result-list { text-align: left; background: rgba(255,255,255,0.05); border-radius: 15px; padding: 15px; margin-bottom: 20px; }
+    .result-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+    .result-label { color: #64748b; }
+    .result-value { color: #e2e8f0; font-weight: 600; }
+
+    @keyframes scanMove { 0% { top: 12%; } 50% { top: 82%; } 100% { top: 12%; } }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+  <div class="top-bar">
+    <a href="index.html" class="back-btn">← กลับ</a>
+    <h2 id="page-title">📷 สแกนใบหน้า</h2>
+    <div style="width: 80px;"></div>
+  </div>
+
+  <div class="status-area">
+    <div id="main-status">⏳ เตรียมระบบ...</div>
+    <div id="gps-status"></div>
+  </div>
+
+  <button id="btnStart" onclick="startCamera()">📷 เริ่มสแกนใบหน้า</button>
+
+  <div class="video-container">
+    <div class="scan-line" id="scanLine"></div>
+    <div id="overlay-status">รอโหลด...</div>
+    <video id="video" autoplay muted playsinline></video>
+  </div>
+</div>
+
+<!-- Modal 1: Confirmation -->
+<div id="confirmModal" class="modal-overlay">
+  <div class="modal-content">
+    <div style="font-size: 50px; margin-bottom: 10px;">🙋</div>
+    <div class="user-name" id="modalName">...</div>
+    <div id="modalMode" class="mode-badge">...</div>
+    <button class="btn btn-confirm" id="btnConfirm" onclick="confirmAttendance()">✅ ยืนยันข้อมูล</button>
+    <button class="btn btn-cancel" onclick="cancelAttendance()">ยกเลิก</button>
+  </div>
+</div>
+
+<!-- Modal 2: Success Result -->
+<div id="successModal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="success-icon">✅</div>
+    <h3 style="margin-bottom: 15px; color: #10b981; font-family: 'Kanit', sans-serif;">บันทึกข้อมูลสำเร็จ</h3>
+    
+    <div class="result-list">
+      <div class="result-item">
+        <span class="result-label">ชื่อพนักงาน:</span>
+        <span class="result-value" id="resName">-</span>
+      </div>
+      <div class="result-item">
+        <span class="result-label">วันที่:</span>
+        <span class="result-value" id="resDate">-</span>
+      </div>
+      <div class="result-item" id="rowInTime">
+        <span class="result-label">เวลาเข้างาน:</span>
+        <span class="result-value" id="resInTime">-</span>
+      </div>
+      <div class="result-item" id="rowOutTime">
+        <span class="result-label">เวลาออกงาน:</span>
+        <span class="result-value" id="resOutTime">-</span>
+      </div>
+    </div>
+
+    <button class="btn btn-confirm" style="background: #6366f1;" onclick="window.location.href='index.html'">กลับหน้าหลัก</button>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const MODE = params.get('mode') === 'out' ? 'ออกงาน' : 'เข้างาน';
+  const API_URL = localStorage.getItem('gasApiUrl') || (typeof GAS_API_URL !== 'undefined' ? GAS_API_URL : '');
+
+  document.getElementById('page-title').innerText = '📷 ' + MODE;
+  document.getElementById('modalMode').innerText = MODE;
+  document.getElementById('modalMode').className = 'mode-badge ' + (MODE === 'เข้างาน' ? 'badge-in' : 'badge-out');
+
+  const video = document.getElementById('video');
+  const mainStatus = document.getElementById('main-status');
+  const overlayStatus = document.getElementById('overlay-status');
+  const confirmModal = document.getElementById('confirmModal');
+  const successModal = document.getElementById('successModal');
+  const gpsStatus = document.getElementById('gps-status');
+
+  let knownFaces = [];
+  let scanInterval = null;
+  let currentMatch = null;
+  let currentLat = null, currentLng = null;
+
+  if (!API_URL) {
+    mainStatus.innerHTML = '<span style="color:#f87171">❌ ยังไม่ได้ตั้งค่า API</span>';
+  } else {
+    window.addEventListener('load', init);
+  }
+
+  async function init() {
+    try {
+      mainStatus.innerText = '1/3 ตรวจสอบ GPS...';
+      await checkGPS();
+      mainStatus.innerText = '2/3 โหลด AI...';
+      const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+      await Promise.all([
+        faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+      ]);
+      mainStatus.innerText = '3/3 โหลดฐานข้อมูล...';
+      const data = await fetch(API_URL + '?action=getKnownFaces').then(r => r.json());
+      knownFaces = data.map(u => ({ name: u.label, descriptor: new Float32Array(u.descriptor) }));
+      mainStatus.innerText = '✅ พร้อมสแกน' + MODE;
+      document.getElementById('btnStart').style.display = 'block';
+    } catch (e) { mainStatus.innerText = '❌ ผิดพลาด: ' + e.message; }
+  }
+
+  function checkGPS() {
+    return new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(async pos => {
+        currentLat = pos.coords.latitude; currentLng = pos.coords.longitude;
+        const config = await fetch(API_URL + '?action=getConfig').then(r => r.json());
+        if (!config.lat || config.radius == 0) { gpsStatus.innerText = '📍 GPS: ไม่จำกัดพื้นที่'; resolve(); return; }
+        const dist = haversineKm(currentLat, currentLng, config.lat, config.lng);
+        if (dist <= config.radius) { gpsStatus.innerText = '📍 GPS: OK'; resolve(); }
+        else reject(new Error('อยู่นอกพื้นที่เช็คอิน'));
+      }, () => reject(new Error('กรุณาเปิด GPS')));
+    });
+  }
+
+  function startCamera() {
+    document.getElementById('btnStart').style.display = 'none';
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+      .then(stream => {
+        video.srcObject = stream; video.classList.add('active');
+        document.getElementById('scanLine').classList.add('active');
+        startScanLoop();
+      });
+  }
+
+  function startScanLoop() {
+    overlayStatus.innerText = 'กรุณามองกล้อง';
+    scanInterval = setInterval(async () => {
+      const detection = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor();
+      if (detection) {
+        let best = { name: 'unknown', distance: 1.0 };
+        knownFaces.forEach(u => {
+          const d = faceapi.euclideanDistance(detection.descriptor, u.descriptor);
+          if (d < best.distance) best = { name: u.name, distance: d };
+        });
+        if (best.distance < 0.45) {
+          clearInterval(scanInterval);
+          currentMatch = best.name;
+          document.getElementById('modalName').innerText = best.name;
+          confirmModal.style.display = 'flex';
+        } else overlayStatus.innerText = 'ไม่รู้จักใบหน้า';
+      }
+    }, 500);
+  }
+
+  async function confirmAttendance() {
+    const btn = document.getElementById('btnConfirm');
+    btn.disabled = true; btn.innerText = 'กำลังบันทึก...';
+    
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('th-TH');
+    const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'logAttendance', name: currentMatch, lat: currentLat, lng: currentLng, type: MODE })
+      });
+      confirmModal.style.display = 'none';
+      document.getElementById('resName').innerText = currentMatch;
+      document.getElementById('resDate').innerText = dateStr;
+      if (MODE === 'เข้างาน') {
+        document.getElementById('resInTime').innerText = timeStr;
+        document.getElementById('rowOutTime').style.display = 'none';
+        document.getElementById('rowInTime').style.display = 'flex';
+      } else {
+        document.getElementById('resOutTime').innerText = timeStr;
+        document.getElementById('rowInTime').style.display = 'none';
+        document.getElementById('rowOutTime').style.display = 'flex';
+      }
+      successModal.style.display = 'flex';
+    } catch (e) { 
+      alert('❌ ล้มเหลว: ' + e.message); 
+      btn.disabled = false; 
+      btn.innerText = '✅ ยืนยันข้อมูล';
+    }
+  }
+
+  function cancelAttendance() { confirmModal.style.display = 'none'; startScanLoop(); }
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371; const dLat = (lat2-lat1)*Math.PI/180; const dLon = (lon2-lon1)*Math.PI/180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  }
+</script>
+</body>
+</html>

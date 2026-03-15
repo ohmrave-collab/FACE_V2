@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ลงทะเบียนใบหน้า</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="js/api-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Kanit', sans-serif;
+      min-height: 100vh;
+      background-color: #f8fafc;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 60px;
+    }
+
+    /* Password Overlay - White Minimal */
+    #password-overlay {
+      position: fixed; inset: 0;
+      background-color: rgba(255, 255, 255, 0.98);
+      z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .pass-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 40px 30px; border-radius: 24px;
+      width: 100%; max-width: 360px; text-align: center;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+    }
+    .pass-box h3 { margin-bottom: 24px; color: #1e293b; font-weight: 700; }
+    .pass-box input {
+      width: 100%; padding: 16px; margin-bottom: 16px;
+      background: #f1f5f9; border: 1px solid #e2e8f0;
+      border-radius: 12px; color: #1e293b; text-align: center; font-size: 18px;
+      outline: none; font-family: 'Kanit', sans-serif;
+    }
+    .pass-box button {
+      width: 100%; padding: 16px; background: #64748b; color: white;
+      border: none; border-radius: 12px; font-weight: 700; cursor: pointer;
+      transition: background 0.2s; font-family: 'Kanit', sans-serif;
+    }
+    .pass-box button:hover { background: #475569; }
+    .pass-error { color: #ef4444; font-size: 0.85rem; margin-top: 12px; display: none; }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    /* Header */
+    .page-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: #64748b; text-decoration: none; font-size: 0.85rem;
+      padding: 8px 16px; border-radius: 20px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      transition: all 0.2s;
+      margin-bottom: 20px; font-family: 'Kanit', sans-serif;
+    }
+    .back-btn:hover { background: #f1f5f9; color: #1e293b; }
+
+    h2 { font-size: 1.5rem; font-weight: 700; color: #1e293b; margin-bottom: 8px; }
+    .instruction { font-size: 0.85rem; color: #64748b; line-height: 1.5; }
+
+    /* Step dots */
+    .step-dots {
+      display: flex; justify-content: center; gap: 12px;
+      margin-bottom: 24px;
+    }
+    .dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #e2e8f0; transition: all 0.3s ease;
+    }
+    .dot.active { background: #64748b; transform: scale(1.2); }
+
+    #status {
+      font-size: 0.85rem; color: #64748b;
+      margin-bottom: 16px; min-height: 20px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid #e2e8f0; border-top-color: #64748b;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+
+    /* Video Wrapper */
+    .video-wrapper {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 6px solid #ffffff;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+      background: #000;
+      width: 100%;
+      aspect-ratio: 4/3;
+      margin-bottom: 24px;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+    /* Form Section */
+    .form-section {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+
+    .input-group { margin-bottom: 20px; }
+    .input-group input {
+      width: 100%;
+      padding: 16px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      color: #1e293b;
+      font-size: 1rem;
+      font-family: 'Kanit', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-group input:focus { border-color: #64748b; background: #fff; }
+
+    #btnSave {
+      width: 100%;
+      padding: 16px;
+      background: #64748b;
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: all 0.2s;
+      font-family: 'Kanit', sans-serif;
+    }
+    #btnSave:hover:not(:disabled) { background: #475569; transform: translateY(-1px); }
+    #btnSave:disabled { background: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
+
+    .count-badge {
+      background: rgba(255,255,255,0.2);
+      padding: 2px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+    }
+
+    #msg { margin-top: 16px; font-size: 0.9rem; text-align: center; font-weight: 500; }
+    .msg-success { color: #10b981; }
+    .msg-error   { color: #ef4444; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin   { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- Password Screen -->
+<div id="password-overlay">
+  <div class="pass-box">
+    <div style="font-size: 40px; margin-bottom: 15px;">🔒</div>
+    <h3>สิทธิ์ผู้ดูแลระบบ</h3>
+    <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 20px;">กรุณากรอกรหัสผ่านเพื่อเข้าถึง</p>
+    <input type="password" id="adminPass" placeholder="••••••••">
+    <button onclick="checkPass()">ยืนยันรหัสผ่าน</button>
+    <div id="passErr" class="pass-error">รหัสผ่านไม่ถูกต้อง โปรดลองอีกครั้ง</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="page-header">
+    <a href="index.html" class="back-btn">← กลับหน้าหลัก</a>
+    <h2>ลงทะเบียนใบหน้า</h2>
+    <p class="instruction">กรุณาบันทึก 3 มุมเพื่อความแม่นยำ<br>(หน้าตรง / หันซ้าย / หันขวา)</p>
+  </div>
+
+  <div class="step-dots">
+    <div class="dot" id="dot1"></div>
+    <div class="dot" id="dot2"></div>
+    <div class="dot" id="dot3"></div>
+  </div>
+
+  <div id="status">
+    <span class="spinner"></span> กำลังเตรียมระบบ AI...
+  </div>
+
+  <div class="video-wrapper">
+    <video id="video" autoplay muted playsinline></video>
+  </div>
+
+  <div class="form-section">
+    <div class="input-group">
+      <input type="text" id="username" placeholder="ชื่อ-นามสกุลพนักงาน">
+    </div>
+
+    <button id="btnSave" onclick="saveFace()" disabled>
+      📷 บันทึกใบหน้า <span id="saveCount" class="count-badge">0</span>
+    </button>
+
+    <div id="msg"></div>
+  </div>
+</div>
+
+<script>
+  function checkPass() {
+    const input = document.getElementById('adminPass').value;
+    const err = document.getElementById('passErr');
+    if (input === 'Okc01010') {
+      document.getElementById('password-overlay').style.display = 'none';
+      initModels();
+    } else {
+      err.style.display = 'block';
+      document.getElementById('adminPass').value = '';
+    }
+  }
+
+  document.getElementById('adminPass').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') checkPass();
+  });
+
+  const API_URL   = localStorage.getItem('gasApiUrl') || (typeof GAS_API_URL !== 'undefined' ? GAS_API_URL : '');
+  const video     = document.getElementById('video');
+  const statusDiv = document.getElementById('status');
+  const btnSave   = document.getElementById('btnSave');
+  const msgDiv    = document.getElementById('msg');
+  const countSpan = document.getElementById('saveCount');
+  let saveCounter = 0;
+
+  if (!API_URL) {
+    statusDiv.innerHTML = '<span style="color:#ef4444">❌ ยังไม่ได้เชื่อมต่อ API</span>';
+  }
+
+  function updateDots() {
+    [1,2,3].forEach(i => {
+      const dot = document.getElementById('dot' + i);
+      dot.className = 'dot' + (i <= saveCounter ? ' active' : '');
+    });
+  }
+
+  async function initModels() {
+    try {
+      const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+      await Promise.all([
+        faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+      ]);
+      startCamera();
+    } catch (e) {
+      statusDiv.innerHTML = '<span style="color:#ef4444">❌ AI Error: ' + e.message + '</span>';
+    }
+  }
+
+  function startCamera() {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+      .then(stream => {
+        video.srcObject = stream;
+        statusDiv.innerText = '✅ กล้องพร้อมใช้งาน';
+        btnSave.disabled = false;
+      })
+      .catch(err => {
+        statusDiv.innerHTML = '<span style="color:#ef4444">❌ ไม่สามารถเปิดกล้องได้</span>';
+      });
+  }
+
+  async function saveFace() {
+    const name = document.getElementById('username').value.trim();
+    if (!name) return alert('กรุณาระบุชื่อพนักงาน');
+
+    btnSave.disabled = true;
+    btnSave.innerHTML = '⌛ กำลังประมวลผล...';
+    msgDiv.innerText = '';
+
+    const detection = await faceapi
+      .detectSingleFace(video)
+      .withFaceLandmarks()
+      .withFaceDescriptor();
+
+    if (!detection) {
+      alert('ไม่พบใบหน้า! กรุณามองกล้องให้ชัดเจน');
+      btnSave.disabled = false;
+      btnSave.innerHTML = '📷 บันทึกใบหน้า <span class=\"count-badge\">' + saveCounter + '</span>';
+      return;
+    }
+
+    const descriptorArray = Array.from(detection.descriptor);
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'registerUser', name, faceDescriptor: descriptorArray })
+      });
+      const data = await res.json();
+
+      saveCounter++;
+      countSpan.innerText = saveCounter;
+      updateDots();
+      msgDiv.innerHTML = '<span class="msg-success">✅ บันทึกมุมที่ ' + saveCounter + ' สำเร็จ!</span>';
+      btnSave.disabled = false;
+      btnSave.innerHTML = '📷 บันทึกเพิ่ม <span class="count-badge">' + saveCounter + '</span>';
+      
+      if(saveCounter >= 3) {
+        msgDiv.innerHTML = '<span class="msg-success">✨ ลงทะเบียนสมบูรณ์! กลับไปหน้าสแกนได้เลย</span>';
+      }
+    } catch (e) {
+      msgDiv.innerHTML = '<span class="msg-error">❌ เกิดข้อผิดพลาดในการบันทึก</span>';
+      btnSave.disabled = false;
+      btnSave.innerHTML = '📷 บันทึกใบหน้า <span class="count-badge">' + saveCounter + '</span>';
+    }
+  }
+</script>
+</body>
+</html>
